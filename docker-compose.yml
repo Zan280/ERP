@@ -8,14 +8,18 @@ services:
     restart: always
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: erp_password_local # Cambiada para el entorno aislado de Docker
+      POSTGRES_PASSWORD: 561834927Garyn
       POSTGRES_DB: erp_db
     ports:
       - "5432:5432"
     volumes:
-      - ./pgdata:/var/lib/postgresql/data
-      # Montamos el script de inicialización DDL original para que cree las tablas al arrancar
+      - pgdata:/var/lib/postgresql/data
       - ./backend/scripts/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d erp_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   # --- BACKEND (FASTAPI) ---
   backend:
@@ -26,13 +30,11 @@ services:
       - "8000:8000"
     volumes:
       - ./backend:/app
-    environment:
-      - DATABASE_URL=postgresql://postgres:erp_password_local@db:5432/erp_db
-      - SECRET_KEY=supersecretjwtkeyforerp2026system
-      - ALGORITHM=HS256
-      - ACCESS_TOKEN_EXPIRE_MINUTES=480
+    env_file:
+      - ./backend/.env
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   # --- FRONTEND (REACT + VITE) ---
   frontend:
@@ -40,9 +42,12 @@ services:
     container_name: erp_react_vite_frontend
     restart: always
     ports:
-      - "5173:5173" # Puerto nativo de Vite según tu plan de verificación
+      - "5173:5173"
     volumes:
       - ./frontend:/app
       - /app/node_modules
     depends_on:
       - backend
+
+volumes:
+  pgdata:

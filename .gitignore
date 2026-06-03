@@ -1,25 +1,50 @@
-# --- Python / FastAPI ---
-.venv/
-venv/
-*.pyc
+# ========================
+# Python / Backend
+# ========================
 __pycache__/
-.pytest_cache/
-
-# --- Node / React + Vite ---
-node_modules/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
 dist/
-.eslintcache
+build/
+.eggs/
+venv/
+.venv/
+*.env
 
-# --- Docker ---
-.docker/
-# Ignoramos la carpeta local donde Postgres guardará los datos reales
+# ========================
+# Node.js / Frontend
+# ========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ========================
+# Vite / Build
+# ========================
+frontend/dist/
+
+# ========================
+# Docker
+# ========================
 pgdata/
 
-# --- Variables de Entorno (Contiene tus contraseñas) ---
-.env
-backend/.env
-
-# --- IDEs (Antigravity / VS Code) ---
-.idea/
+# ========================
+# IDE / Editor
+# ========================
 .vscode/
+.idea/
 *.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ========================
+# Misc
+# ========================
+*.log
+*.tmp
