@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # --- BASE DE DATOS (POSTGRESQL) ---
+  db:
+    image: postgres:15-alpine
+    container_name: erp_postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: erp_password_local # Cambiada para el entorno aislado de Docker
+      POSTGRES_DB: erp_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+      # Montamos el script de inicialización DDL original para que cree las tablas al arrancar
+      - ./backend/scripts/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
+
+  # --- BACKEND (FASTAPI) ---
+  backend:
+    build: ./backend
+    container_name: erp_fastapi_backend
+    restart: always
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    environment:
+      - DATABASE_URL=postgresql://postgres:erp_password_local@db:5432/erp_db
+      - SECRET_KEY=supersecretjwtkeyforerp2026system
+      - ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=480
+    depends_on:
+      - db
+
+  # --- FRONTEND (REACT + VITE) ---
+  frontend:
+    build: ./frontend
+    container_name: erp_react_vite_frontend
+    restart: always
+    ports:
+      - "5173:5173" # Puerto nativo de Vite según tu plan de verificación
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend

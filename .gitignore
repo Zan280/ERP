@@ -1,0 +1,25 @@
+# --- Python / FastAPI ---
+.venv/
+venv/
+*.pyc
+__pycache__/
+.pytest_cache/
+
+# --- Node / React + Vite ---
+node_modules/
+dist/
+.eslintcache
+
+# --- Docker ---
+.docker/
+# Ignoramos la carpeta local donde Postgres guardará los datos reales
+pgdata/
+
+# --- Variables de Entorno (Contiene tus contraseñas) ---
+.env
+backend/.env
+
+# --- IDEs (Antigravity / VS Code) ---
+.idea/
+.vscode/
+*.swp
