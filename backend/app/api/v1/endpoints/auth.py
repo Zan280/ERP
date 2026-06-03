@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.auth import authenticate_user, create_access_token
+from app.auth import authenticate_user, create_access_token, get_current_user
+from app.models.user import Usuario
 
 router = APIRouter()
 
@@ -26,5 +27,21 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
             "nombre": user.nombre,
             "email": user.email,
             "role_id": user.role_id,
+            "role_nombre": user.role.nombre,
+            "sucursal_id": user.sucursal_id,
         }
     }
+
+
+@router.get("/me")
+def get_me(current_user: Usuario = Depends(get_current_user)):
+    """Retorna los datos del usuario autenticado."""
+    return {
+        "id": current_user.id,
+        "nombre": current_user.nombre,
+        "email": current_user.email,
+        "role_id": current_user.role_id,
+        "role_nombre": current_user.role.nombre,
+        "sucursal_id": current_user.sucursal_id,
+    }
+
