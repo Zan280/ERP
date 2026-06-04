@@ -20,7 +20,6 @@ class CategoriaUpdate(BaseModel):
 class CategoriaOut(CategoriaBase):
     id: int
     creado_en: datetime
-    actualizado_en: datetime
 
     class Config:
         from_attributes = True

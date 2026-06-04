@@ -1,7 +1,9 @@
 export const ROLES = {
   ADMIN: 'Administrador Global',
   CONTADOR: 'Contador',
-  ENCARGADO: 'Encargado de Sucursal'
+  ENCARGADO: 'Encargado de Sucursal',
+  VENDEDORA: 'Vendedor',
+  ALMACEN: 'Inventario / Almacén'
 };
 
 /**
@@ -20,10 +22,10 @@ export const canAccessFinancials = (roleName) => {
 };
 
 /**
- * Determina si el rol está segmentado a una sola sucursal (Encargado)
+ * Determina si el rol está segmentado a una sola sucursal (Encargado, Vendedor, Almacén)
  */
 export const isBranchSegmented = (roleName) => {
-  return roleName === ROLES.ENCARGADO;
+  return roleName === ROLES.ENCARGADO || roleName === ROLES.VENDEDORA || roleName === ROLES.ALMACEN;
 };
 
 /**
@@ -37,6 +39,7 @@ export const getAuthorizedMenu = (roleName) => {
 
   if (roleName === ROLES.ADMIN) {
     menu.push(
+      { name: 'Usuarios', path: '/usuarios', icon: 'UserCircle' },
       { name: 'Sucursales', path: '/sucursales', icon: 'Store' },
       { name: 'Categorías', path: '/categorias', icon: 'FolderTree' },
       { name: 'Clientes', path: '/clientes', icon: 'Users' },
@@ -44,11 +47,17 @@ export const getAuthorizedMenu = (roleName) => {
     );
   }
 
-  // Todos pueden registrar movimientos o traslados, pero con diferentes alcances
+  // Todos pueden registrar movimientos, pero con diferentes alcances.
   menu.push(
-    { name: 'Movimientos', path: '/movimientos', icon: 'ArrowLeftRight' },
-    { name: 'Traslados', path: '/traslados', icon: 'Shuffle' }
+    { name: 'Movimientos', path: '/movimientos', icon: 'ArrowLeftRight' }
   );
+
+  // Vendedor no tiene acceso a Traslados intersucursales (sólo Almacen, Encargado, Contador, Admin)
+  if (roleName !== ROLES.VENDEDORA) {
+    menu.push(
+      { name: 'Traslados', path: '/traslados', icon: 'Shuffle' }
+    );
+  }
 
   if (canAccessFinancials(roleName)) {
     menu.push(

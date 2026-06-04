@@ -5,6 +5,7 @@ import { formatCurrency, formatNumber, formatDate } from '../lib/formatters';
 import { Plus, ArrowDownCircle, ArrowUpCircle, RefreshCw, Filter, Search, Tag, DollarSign, Calendar } from 'lucide-react';
 import BranchSelector from '../components/BranchSelector';
 import StatusBadge from '../components/StatusBadge';
+import { ROLES, isBranchSegmented } from '../lib/roles';
 
 export const MovementsView = () => {
   const { user } = useAuth();
@@ -49,7 +50,11 @@ export const MovementsView = () => {
     // Inicializar valores por defecto
     setFormBranchId(user?.sucursal_id || '');
     setFormProductId('');
-    setFormTipo('INGRESO_COMPRA');
+    if (user?.role_nombre === ROLES.VENDEDORA) {
+      setFormTipo('SALIDA_VENTA');
+    } else {
+      setFormTipo('INGRESO_COMPRA');
+    }
     setFormCantidad('');
     setFormCostoUnitario('');
     setFormReferencia('');
@@ -232,7 +237,7 @@ export const MovementsView = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-600 dark:text-dark-300 mb-1.5 uppercase">Sucursal Operación</label>
-                  {user?.role_nombre === 'Encargado de Sucursal' ? (
+                  {isBranchSegmented(user?.role_nombre) ? (
                     <input
                       type="text"
                       value={branches.find(b => b.id === user.sucursal_id)?.nombre || 'Mi Sucursal'}
@@ -256,17 +261,39 @@ export const MovementsView = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-600 dark:text-dark-300 mb-1.5 uppercase">Tipo de Operación</label>
-                  <select
-                    value={formTipo}
-                    onChange={(e) => setFormTipo(e.target.value)}
-                    className="w-full rounded-xl bg-slate-50 dark:bg-dark-950 border border-slate-200 dark:border-dark-800 p-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-500 cursor-pointer"
-                    required
-                  >
-                    <option value="INGRESO_COMPRA">Compra (Ingreso)</option>
-                    <option value="SALIDA_VENTA">Venta (Salida)</option>
-                    <option value="AJUSTE_INGRESO">Ajuste Manual - Ingreso</option>
-                    <option value="AJUSTE_SALIDA">Ajuste Manual - Salida</option>
-                  </select>
+                  {user?.role_nombre === ROLES.VENDEDORA ? (
+                    <select
+                      value={formTipo}
+                      disabled
+                      className="w-full rounded-xl bg-slate-200/50 dark:bg-dark-900 border border-slate-350/20 dark:border-dark-800 p-2.5 text-sm text-slate-700 dark:text-dark-300 outline-none"
+                      required
+                    >
+                      <option value="SALIDA_VENTA">Venta (Salida)</option>
+                    </select>
+                  ) : user?.role_nombre === ROLES.ALMACEN ? (
+                    <select
+                      value={formTipo}
+                      onChange={(e) => setFormTipo(e.target.value)}
+                      className="w-full rounded-xl bg-slate-50 dark:bg-dark-950 border border-slate-200 dark:border-dark-800 p-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-500 cursor-pointer"
+                      required
+                    >
+                      <option value="INGRESO_COMPRA">Compra (Ingreso)</option>
+                      <option value="AJUSTE_INGRESO">Ajuste Manual - Ingreso</option>
+                      <option value="AJUSTE_SALIDA">Ajuste Manual - Salida</option>
+                    </select>
+                  ) : (
+                    <select
+                      value={formTipo}
+                      onChange={(e) => setFormTipo(e.target.value)}
+                      className="w-full rounded-xl bg-slate-50 dark:bg-dark-950 border border-slate-200 dark:border-dark-800 p-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-500 cursor-pointer"
+                      required
+                    >
+                      <option value="INGRESO_COMPRA">Compra (Ingreso)</option>
+                      <option value="SALIDA_VENTA">Venta (Salida)</option>
+                      <option value="AJUSTE_INGRESO">Ajuste Manual - Ingreso</option>
+                      <option value="AJUSTE_SALIDA">Ajuste Manual - Salida</option>
+                    </select>
+                  )}
                 </div>
               </div>
 

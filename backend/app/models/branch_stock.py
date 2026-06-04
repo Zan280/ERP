@@ -10,9 +10,9 @@ class InventarioSucursal(Base):
     id = Column(Integer, primary_key=True, index=True)
     producto_id = Column(Integer, ForeignKey("inventario_base.id", ondelete="CASCADE"), nullable=False)
     sucursal_id = Column(Integer, ForeignKey("sucursales.id", ondelete="CASCADE"), nullable=False)
-    stock_actual = Column(Numeric(12, 2), default=0.00)
+    stock = Column("stock_actual", Numeric(12, 2), default=0.00)
     stock_minimo = Column(Numeric(12, 2), default=0.00)
-    costo_promedio = Column(Numeric(12, 4), default=0.0000)
+    costo_medio = Column("costo_promedio", Numeric(12, 4), default=0.0000)
     actualizado_en = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
     __table_args__ = (UniqueConstraint("producto_id", "sucursal_id", name="uq_producto_sucursal"),)

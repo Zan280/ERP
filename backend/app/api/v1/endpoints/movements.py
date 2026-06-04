@@ -75,6 +75,21 @@ def register_new_movement(
             detail="Operación no permitida mediante este endpoint. Use endpoints de traslados para movimientos intersucursales."
         )
 
+    # Lógica de permisos de Rol
+    rol_nombre = current_user.role.nombre
+    if rol_nombre == "Vendedor":
+        if movement.tipo != "SALIDA_VENTA":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="El rol Vendedor sólo tiene permitido registrar ventas (SALIDA_VENTA)."
+            )
+    elif rol_nombre == "Inventario / Almacén":
+        if movement.tipo == "SALIDA_VENTA":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="El rol Inventario / Almacén no tiene permitido registrar ventas (SALIDA_VENTA)."
+            )
+
     # 2. Verificar permisos de sucursal
     check_branch_access(current_user, movement.sucursal_id)
 
