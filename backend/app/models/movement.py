@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String, Numeric, Text, DateTime, ForeignKey
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, synonym
 from sqlalchemy.sql import func
 from app.database import Base
 
@@ -18,7 +18,10 @@ class MovimientoInventario(Base):
     notas = Column(Text)
     usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
     traslado_id = Column(Integer, ForeignKey("traslados.id"))
-    fecha = Column(DateTime, server_default=func.now())
+    
+    # Mapear creado_en a la columna física "fecha" en la BD
+    creado_en = Column("fecha", DateTime, server_default=func.now())
+    fecha = synonym("creado_en")
 
     # Relaciones
     producto = relationship("InventarioBase")

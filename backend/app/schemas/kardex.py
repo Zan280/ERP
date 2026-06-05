@@ -6,6 +6,16 @@ from app.schemas.inventory import InventarioOut
 from app.schemas.branch import SucursalOut
 
 
+class MovimientoRefOut(BaseModel):
+    """Referencia mínima del MovimientoInventario para mostrar en el Kardex."""
+    id: int
+    referencia: Optional[str] = None
+    tipo: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
 class KardexBase(BaseModel):
     sucursal_id: int
     producto_id: int
@@ -27,6 +37,7 @@ class KardexCreate(KardexBase):
 class KardexOut(KardexBase):
     id: int
     creado_en: datetime
+    movimiento: Optional[MovimientoRefOut] = None
 
     class Config:
         from_attributes = True

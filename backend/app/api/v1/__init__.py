@@ -2,7 +2,7 @@ from fastapi import APIRouter
 from app.api.v1.endpoints import (
     auth, users, clients, suppliers, inventory,
     branches, categories, movements, transfers,
-    kardex, accounting, reports, dashboard
+    kardex, accounting, reports, dashboard, facturacion
 )
 
 api_router = APIRouter()
@@ -20,4 +20,4 @@ api_router.include_router(kardex.router, prefix="/kardex", tags=["Kardex"])
 api_router.include_router(accounting.router, prefix="/contabilidad", tags=["Contabilidad"])
 api_router.include_router(reports.router, prefix="/reportes", tags=["Reportes"])
 api_router.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
-
+api_router.include_router(facturacion.router, prefix="/facturacion", tags=["Facturación"])

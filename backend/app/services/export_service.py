@@ -375,3 +375,185 @@ class ExportService:
         pdf_file = BytesIO()
         HTML(string=html_content).write_pdf(target=pdf_file)
         return pdf_file.getvalue()
+
+    @staticmethod
+    def export_ventas_pdf(ventas_data: list, periodo_str: str = "") -> bytes:
+        """Genera el PDF del Reporte de Ventas (Productos y Servicios)."""
+        from decimal import Decimal
+        html_styles = ExportService.get_pdf_styles()
+
+        rows_html = ""
+        total_general = Decimal("0.00")
+
+        for row in ventas_data:
+            subtotal = Decimal(str(row["subtotal"]))
+            total_general += subtotal
+            tipo = row["tipo_item"]
+            tipo_badge = (
+                '<span style="background:#EBF8FF;color:#2B6CB0;padding:2px 6px;border-radius:4px;font-size:7.5pt;font-weight:bold;">PRODUCTO</span>'
+                if tipo == "PRODUCTO" else
+                '<span style="background:#F0FFF4;color:#276749;padding:2px 6px;border-radius:4px;font-size:7.5pt;font-weight:bold;">SERVICIO</span>'
+            )
+            fecha_str = row["fecha"].strftime("%d/%m/%Y %H:%M") if hasattr(row["fecha"], "strftime") else str(row["fecha"])[:16]
+
+            rows_html += f"""
+                <tr>
+                    <td>{fecha_str}</td>
+                    <td style="font-weight:bold;">{row['numero_factura']}</td>
+                    <td>{row.get('cliente','')}</td>
+                    <td style="font-family:monospace;font-size:8pt;">{row['codigo_barras']}</td>
+                    <td>{row['nombre_producto']}</td>
+                    <td class="text-center">{tipo_badge}</td>
+                    <td class="text-right">{float(row['cantidad']):.2f}</td>
+                    <td class="text-right">C$ {float(row['precio_venta']):.2f}</td>
+                    <td class="text-right font-bold">C$ {float(subtotal):.2f}</td>
+                </tr>
+            """
+
+        periodo_info = f"<strong>Período:</strong> {periodo_str}" if periodo_str else f"<strong>Generado:</strong> {datetime.now().strftime('%d/%m/%Y %H:%M')}"
+
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <style>{html_styles}</style>
+        </head>
+        <body>
+            <div class="header-container">
+                <table class="header-table">
+                    <tr>
+                        <td>
+                            <div class="company-name">ERP SISTEMA</div>
+                            <div class="report-title">Reporte de Ventas</div>
+                        </td>
+                        <td class="meta-info">
+                            {periodo_info}<br>
+                            <strong>Moneda:</strong> NIO (Córdoba nicaragüense)
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <table class="table-report">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>No. Factura</th>
+                        <th>Cliente</th>
+                        <th>Código</th>
+                        <th>Producto / Servicio</th>
+                        <th class="text-center">Tipo</th>
+                        <th class="text-right">Cantidad</th>
+                        <th class="text-right">P. Venta</th>
+                        <th class="text-right">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows_html}
+                    <tr style="background-color:#EBF8FF;font-weight:bold;border-top:2px solid #2B6CB0;">
+                        <td colspan="8" style="text-align:right;padding-right:12px;">TOTAL GENERAL:</td>
+                        <td class="text-right">C$ {float(total_general):.2f}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </body>
+        </html>
+        """
+        pdf_file = BytesIO()
+        HTML(string=html_content).write_pdf(target=pdf_file)
+        return pdf_file.getvalue()
+
+    @staticmethod
+    def export_ventas_excel(ventas_data: list) -> bytes:
+        """Genera el Excel (.xlsx) del Reporte de Ventas."""
+        import openpyxl
+        from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+        from openpyxl.utils import get_column_letter
+        from decimal import Decimal
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Reporte de Ventas"
+
+        # Estilos
+        header_fill = PatternFill(start_color="2B6CB0", end_color="2B6CB0", fill_type="solid")
+        header_font = Font(bold=True, color="FFFFFF", size=10)
+        total_fill = PatternFill(start_color="EBF8FF", end_color="EBF8FF", fill_type="solid")
+        total_font = Font(bold=True, color="1A365D", size=10)
+        thin_border = Border(
+            left=Side(style="thin", color="CBD5E0"),
+            right=Side(style="thin", color="CBD5E0"),
+            top=Side(style="thin", color="CBD5E0"),
+            bottom=Side(style="thin", color="CBD5E0"),
+        )
+
+        # Título
+        ws.merge_cells("A1:I1")
+        ws["A1"] = "REPORTE DE VENTAS"
+        ws["A1"].font = Font(bold=True, size=14, color="1A365D")
+        ws["A1"].alignment = Alignment(horizontal="center")
+
+        ws.merge_cells("A2:I2")
+        ws["A2"] = f"Generado: {datetime.now().strftime('%d/%m/%Y %H:%M')}"
+        ws["A2"].font = Font(italic=True, size=9, color="718096")
+        ws["A2"].alignment = Alignment(horizontal="center")
+
+        # Headers
+        headers = ["Fecha", "No. Factura", "Cliente", "Código", "Producto/Servicio", "Tipo", "Cantidad", "Precio Venta", "Subtotal"]
+        for col_num, header in enumerate(headers, 1):
+            cell = ws.cell(row=4, column=col_num, value=header)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal="center")
+            cell.border = thin_border
+
+        # Datos
+        total_general = Decimal("0.00")
+        for row_idx, row in enumerate(ventas_data, 5):
+            subtotal = Decimal(str(row["subtotal"]))
+            total_general += subtotal
+            fecha_str = row["fecha"].strftime("%d/%m/%Y %H:%M") if hasattr(row["fecha"], "strftime") else str(row["fecha"])[:16]
+
+            data_row = [
+                fecha_str,
+                row["numero_factura"],
+                row.get("cliente", ""),
+                row["codigo_barras"],
+                row["nombre_producto"],
+                row["tipo_item"],
+                float(row["cantidad"]),
+                float(row["precio_venta"]),
+                float(subtotal),
+            ]
+            for col_num, value in enumerate(data_row, 1):
+                cell = ws.cell(row=row_idx, column=col_num, value=value)
+                cell.border = thin_border
+                if col_num in [7, 8, 9]:
+                    cell.number_format = '#,##0.00'
+                    cell.alignment = Alignment(horizontal="right")
+                if row_idx % 2 == 0:
+                    cell.fill = PatternFill(start_color="F7FAFC", end_color="F7FAFC", fill_type="solid")
+
+        # Totales
+        total_row = len(ventas_data) + 5
+        ws.merge_cells(f"A{total_row}:H{total_row}")
+        ws[f"A{total_row}"] = "TOTAL GENERAL:"
+        ws[f"A{total_row}"].font = total_font
+        ws[f"A{total_row}"].fill = total_fill
+        ws[f"A{total_row}"].alignment = Alignment(horizontal="right")
+
+        total_cell = ws.cell(row=total_row, column=9, value=float(total_general))
+        total_cell.font = total_font
+        total_cell.fill = total_fill
+        total_cell.number_format = '#,##0.00'
+        total_cell.alignment = Alignment(horizontal="right")
+
+        # Anchos de columna
+        col_widths = [18, 14, 20, 14, 30, 12, 10, 12, 14]
+        for i, width in enumerate(col_widths, 1):
+            ws.column_dimensions[get_column_letter(i)].width = width
+
+        output = BytesIO()
+        wb.save(output)
+        return output.getvalue()

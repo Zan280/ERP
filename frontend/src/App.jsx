@@ -6,18 +6,25 @@ import Layout from './components/Layout';
 import Dashboard from './components/Dashboard';
 import LoginPage from './components/LoginPage';
 
-// Vistas existentes
+// ── Módulo Inventario ────────────────────────────────────────────────────────
+import InventoryView from './views/InventoryView';
+import EntradasView from './views/EntradasView';
+
+// ── Módulo Facturación ───────────────────────────────────────────────────────
+import FacturacionView from './views/FacturacionView';
+
+// ── Módulo Informes ──────────────────────────────────────────────────────────
+import KardexView from './views/KardexView';
+import VentasReportView from './views/VentasReportView';
+
+// ── Vistas de administración (escalables, accesibles desde menú si se activan) ──
 import UsersView from './views/UsersView';
 import ClientsView from './views/ClientsView';
 import SuppliersView from './views/SuppliersView';
-import InventoryView from './views/InventoryView';
-
-// Nuevas vistas multisucursal, kardex y contabilidad
 import BranchesView from './views/BranchesView';
 import CategoriesView from './views/CategoriesView';
 import MovementsView from './views/MovementsView';
 import TransfersView from './views/TransfersView';
-import KardexView from './views/KardexView';
 import AccountingView from './views/AccountingView';
 import ReportsView from './views/ReportsView';
 
@@ -30,87 +37,38 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
 
           {/* Rutas protegidas bajo el Layout común */}
-          <Route 
-            path="/" 
+          <Route
+            path="/"
             element={
               <ProtectedRoute>
                 <Layout />
               </ProtectedRoute>
             }
           >
-            {/* Todos los roles autenticados acceden al dashboard y al catálogo */}
+            {/* Dashboard */}
             <Route index element={<Dashboard />} />
+
+            {/* ── MÓDULO INVENTARIO ── */}
             <Route path="inventario" element={<InventoryView />} />
+            <Route path="entradas" element={<EntradasView />} />
+
+            {/* ── MÓDULO FACTURACIÓN ── */}
+            <Route path="facturacion/nueva" element={<FacturacionView />} />
+
+            {/* ── MÓDULO INFORMES ── */}
+            <Route path="kardex" element={<KardexView />} />
+            <Route path="reportes/ventas" element={<VentasReportView />} />
+
+            {/* ── VISTAS DE ADMINISTRACIÓN (para futuro escalado de roles) ── */}
+            <Route path="usuarios" element={<UsersView />} />
+            <Route path="clientes" element={<ClientsView />} />
+            <Route path="proveedores" element={<SuppliersView />} />
+            <Route path="sucursales" element={<BranchesView />} />
+            <Route path="categorias" element={<CategoriesView />} />
             <Route path="movimientos" element={<MovementsView />} />
             <Route path="traslados" element={<TransfersView />} />
-
-            {/* Rutas exclusivas para Administrador Global */}
-            <Route 
-              path="usuarios" 
-              element={
-                <ProtectedRoute allowedRoles={['Administrador Global']}>
-                  <UsersView />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="clientes" 
-              element={
-                <ProtectedRoute allowedRoles={['Administrador Global']}>
-                  <ClientsView />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="proveedores" 
-              element={
-                <ProtectedRoute allowedRoles={['Administrador Global']}>
-                  <SuppliersView />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="sucursales" 
-              element={
-                <ProtectedRoute allowedRoles={['Administrador Global']}>
-                  <BranchesView />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="categorias" 
-              element={
-                <ProtectedRoute allowedRoles={['Administrador Global']}>
-                  <CategoriesView />
-                </ProtectedRoute>
-              } 
-            />
-
-            {/* Rutas compartidas por Admin y Contador */}
-            <Route 
-              path="kardex" 
-              element={
-                <ProtectedRoute allowedRoles={['Administrador Global', 'Contador']}>
-                  <KardexView />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="contabilidad" 
-              element={
-                <ProtectedRoute allowedRoles={['Administrador Global', 'Contador']}>
-                  <AccountingView />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="reportes" 
-              element={
-                <ProtectedRoute allowedRoles={['Administrador Global', 'Contador']}>
-                  <ReportsView />
-                </ProtectedRoute>
-              } 
-            />
+            <Route path="contabilidad" element={<AccountingView />} />
+            <Route path="reportes" element={<ReportsView />} />
           </Route>
         </Routes>
       </AuthProvider>
@@ -119,4 +77,3 @@ function App() {
 }
 
 export default App;
-

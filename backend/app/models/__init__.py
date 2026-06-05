@@ -11,10 +11,12 @@ from app.models.transfer import Traslado
 from app.models.kardex import KardexEntry
 from app.models.account import PlanCuentas
 from app.models.journal import AsientoContable, DetalleAsiento
+from app.models.factura import FacturaVenta, LineaFactura
 
 __all__ = [
     "Role", "Sucursal", "Usuario", "Categoria",
     "Cliente", "Proveedor", "InventarioBase", "InventarioSucursal",
     "MovimientoInventario", "Traslado", "KardexEntry",
     "PlanCuentas", "AsientoContable", "DetalleAsiento",
+    "FacturaVenta", "LineaFactura",
 ]

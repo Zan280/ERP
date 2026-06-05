@@ -102,6 +102,13 @@ export const api = {
     }
   },
 
+  // Facturación
+  facturacion: {
+    crear: (data) => axios.post('/api/v1/facturacion/', data).then(r => r.data),
+    list: (skip = 0, limit = 100) => axios.get(`/api/v1/facturacion/?skip=${skip}&limit=${limit}`).then(r => r.data),
+    get: (id) => axios.get(`/api/v1/facturacion/${id}`).then(r => r.data),
+  },
+
   // Contabilidad
   accounting: {
     getAccounts: () => axios.get('/api/v1/contabilidad/accounts').then(r => r.data),
@@ -112,7 +119,7 @@ export const api = {
     getEntry: (id) => axios.get(`/api/v1/contabilidad/entries/${id}`).then(r => r.data)
   },
 
-  // Reportes y Dashboard
+  // Reportes
   reports: {
     getValuation: (sucursalId, categoriaId, search) => {
       let url = '/api/v1/reportes/valuation';
@@ -124,7 +131,24 @@ export const api = {
       return axios.get(url).then(r => r.data);
     },
     getBalances: () => axios.get('/api/v1/reportes/balances').then(r => r.data),
-    downloadBalancesPdfUrl: () => '/api/v1/reportes/balances/pdf'
+    downloadBalancesPdfUrl: () => '/api/v1/reportes/balances/pdf',
+    // Reporte de ventas
+    getVentas: (filtros = {}) => {
+      const params = new URLSearchParams();
+      if (filtros.codigo) params.append('codigo', filtros.codigo);
+      if (filtros.fecha_inicio) params.append('fecha_inicio', filtros.fecha_inicio);
+      if (filtros.fecha_fin) params.append('fecha_fin', filtros.fecha_fin);
+      const qs = params.toString();
+      return axios.get(`/api/v1/reportes/ventas${qs ? '?' + qs : ''}`).then(r => r.data);
+    },
+    downloadVentasPdfUrl: (filtros = {}) => {
+      const params = new URLSearchParams(filtros);
+      return `/api/v1/reportes/ventas/pdf?${params.toString()}`;
+    },
+    downloadVentasExcelUrl: (filtros = {}) => {
+      const params = new URLSearchParams(filtros);
+      return `/api/v1/reportes/ventas/excel?${params.toString()}`;
+    },
   },
 
   dashboard: {
