@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { formatCurrency, formatNumber, formatDate } from '../lib/formatters';
-import { Plus, ArrowDownCircle, ArrowUpCircle, RefreshCw, Filter, Search, Tag, DollarSign, Calendar } from 'lucide-react';
+import { Plus, ArrowDownCircle, ArrowUpCircle, RefreshCw, Filter, Search, Tag, DollarSign, Calendar, Camera, ImagePlus, X as XIcon } from 'lucide-react';
 import BranchSelector from '../components/BranchSelector';
 import StatusBadge from '../components/StatusBadge';
 import { ROLES, isBranchSegmented } from '../lib/roles';
@@ -31,6 +31,9 @@ export const MovementsView = () => {
   const [formCantidad, setFormCantidad] = useState('');
   const [formCostoUnitario, setFormCostoUnitario] = useState('');
   const [formReferencia, setFormReferencia] = useState('');
+  const [formPhoto, setFormPhoto] = useState(null); // base64 preview para Vendedor
+
+  const isVendedor = user?.role_nombre === ROLES.VENDEDORA;
 
   const fetchMovements = () => {
     setLoading(true);
@@ -58,6 +61,7 @@ export const MovementsView = () => {
     setFormCantidad('');
     setFormCostoUnitario('');
     setFormReferencia('');
+    setFormPhoto(null);
     setIsModalOpen(true);
 
     try {
@@ -95,7 +99,10 @@ export const MovementsView = () => {
       tipo: formTipo,
       cantidad: qty,
       costo_unitario: formCostoUnitario ? parseFloat(formCostoUnitario) : null,
-      referencia: formReferencia
+      // Para Vendedor la referencia es la foto en base64; para los demás es texto libre
+      referencia: isVendedor
+        ? (formPhoto ? `[FOTO_VENTA]${formPhoto}` : 'Venta registrada')
+        : formReferencia
     };
 
     api.movements.create(payload)
@@ -201,7 +208,22 @@ export const MovementsView = () => {
                       {formatCurrency(mov.costo_total)}
                     </td>
                     <td className="py-3.5 px-6 text-xs font-medium text-slate-500 dark:text-dark-400">
-                      {mov.referencia || '-'}
+                      {mov.referencia?.startsWith('[FOTO_VENTA]') ? (
+                        <a
+                          href={mov.referencia.replace('[FOTO_VENTA]', '')}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Ver foto de venta"
+                        >
+                          <img
+                            src={mov.referencia.replace('[FOTO_VENTA]', '')}
+                            alt="Foto venta"
+                            className="h-10 w-14 object-cover rounded-lg border border-slate-200 dark:border-dark-700 hover:scale-105 transition-transform cursor-zoom-in"
+                          />
+                        </a>
+                      ) : (
+                        mov.referencia || '-'
+                      )}
                     </td>
                   </tr>
                 );
@@ -345,16 +367,68 @@ export const MovementsView = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-600 dark:text-dark-300 mb-1.5 uppercase">Referencia Documentaria</label>
-                <input
-                  type="text"
-                  value={formReferencia}
-                  onChange={(e) => setFormReferencia(e.target.value)}
-                  placeholder="Factura N° F-1234, Ajuste por Merma..."
-                  className="w-full rounded-xl bg-slate-50 dark:bg-dark-950 border border-slate-200 dark:border-dark-800 p-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-500"
-                />
-              </div>
+              {/* Campo condicional: Foto (Vendedor) o Referencia Documentaria (otros) */}
+              {isVendedor ? (
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-dark-300 mb-1.5 uppercase">
+                    Foto del Producto (opcional)
+                  </label>
+                  {formPhoto ? (
+                    <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-dark-700 bg-slate-100 dark:bg-dark-900">
+                      <img src={formPhoto} alt="Foto del producto" className="w-full max-h-40 object-contain" />
+                      <button
+                        type="button"
+                        onClick={() => setFormPhoto(null)}
+                        className="absolute top-2 right-2 p-1 rounded-lg bg-black/50 text-white hover:bg-red-500/80 transition-colors"
+                        title="Quitar foto"
+                      >
+                        <XIcon className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <label
+                      htmlFor="photo-upload"
+                      className="flex flex-col items-center justify-center gap-2 w-full h-28 rounded-xl border-2 border-dashed border-slate-300 dark:border-dark-700 bg-slate-50 dark:bg-dark-950 hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/30 dark:hover:bg-indigo-500/5 cursor-pointer transition-all group"
+                    >
+                      <Camera className="w-7 h-7 text-slate-400 dark:text-dark-500 group-hover:text-indigo-500 transition-colors" />
+                      <span className="text-xs text-slate-500 dark:text-dark-400 group-hover:text-indigo-500 transition-colors">
+                        Tomar foto o seleccionar imagen
+                      </span>
+                      <input
+                        id="photo-upload"
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onloadend = () => setFormPhoto(reader.result);
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                    </label>
+                  )}
+                  <p className="text-[10px] text-slate-400 dark:text-dark-500 mt-1.5">
+                    Puedes adjuntar una foto del artículo vendido como respaldo visual.
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-dark-300 mb-1.5 uppercase">Referencia Documentaria</label>
+                  <input
+                    type="text"
+                    value={formReferencia}
+                    onChange={(e) => setFormReferencia(e.target.value)}
+                    placeholder="Factura N° F-1234, Ajuste por Merma, Compra proveedor..."
+                    className="w-full rounded-xl bg-slate-50 dark:bg-dark-950 border border-slate-200 dark:border-dark-800 p-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                  />
+                  <p className="text-[10px] text-slate-400 dark:text-dark-500 mt-1.5">
+                    Número de factura, guía de remisión u otro documento que justifica el movimiento.
+                  </p>
+                </div>
+              )}
 
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200/50 dark:border-dark-800/60 mt-4">
                 <button

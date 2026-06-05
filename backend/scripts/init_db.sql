@@ -322,14 +322,20 @@ CREATE INDEX idx_det_cuenta  ON detalle_asientos(cuenta_id);
 -- 16. DATOS SEMILLA (SEED DATA)
 -- ============================================================
 
--- Roles del sistema RBAC
+-- Roles del sistema RBAC (todos los roles del sistema)
 INSERT INTO roles (nombre, descripcion, permisos) VALUES
     ('Administrador Global', 'Acceso total a todas las sucursales, finanzas y administración',
      '{"all": true}'),
     ('Contador', 'Acceso a Kardex, asientos contables, reportes financieros e inventario (lectura)',
      '{"kardex": true, "contabilidad": true, "reportes": true, "inventario": ["read"]}'),
     ('Encargado de Sucursal', 'Registrar movimientos de su sucursal asignada, sin acceso a contabilidad global',
-     '{"movimientos": true, "traslados": true, "inventario": ["read","write"], "sucursal_propia": true}')
+     '{"movimientos": true, "traslados": true, "inventario": ["read","write"], "sucursal_propia": true}'),
+    ('Vendedor', 'Solo puede registrar ventas (salidas de stock) en su sucursal asignada. Acceso de lectura al catálogo.',
+     '{"movimientos": ["SALIDA_VENTA"], "inventario": ["read"]}'),
+    ('Inventario / Almacén', 'Gestiona ingresos de mercancía y traslados. No puede registrar ventas directas.',
+     '{"movimientos": ["INGRESO_COMPRA","AJUSTE_INGRESO","AJUSTE_SALIDA"], "traslados": true, "inventario": ["read","write"]}'),
+    ('Auditor', 'Acceso de solo lectura a Kardex, reportes y movimientos. Sin capacidad de edición.',
+     '{"kardex": true, "reportes": true, "movimientos": ["read"]}')
 ON CONFLICT (nombre) DO NOTHING;
 
 -- Sucursal inicial
@@ -337,12 +343,36 @@ INSERT INTO sucursales (nombre, codigo, direccion, telefono, activa) VALUES
     ('Casa Matriz', 'CM-001', 'Dirección principal', '0000-0000', TRUE)
 ON CONFLICT (nombre) DO NOTHING;
 
--- Usuario administrador inicial (password: admin123)
+-- ============================================================
+-- USUARIOS SEMILLA (passwords en bcrypt bcrypt)
+-- admin@erp.local       -> admin123
+-- vendedor@erp.local    -> vendedor123
+-- almacen@erp.local     -> almacen123
+-- contador@erp.local    -> contador123
+-- ============================================================
 INSERT INTO usuarios (nombre, email, password_hash, role_id, sucursal_id, activo) VALUES
     ('Administrador ERP',
      'admin@erp.local',
-     '$2b$12$LJ3m4ys3GZ9RqG0g1jjOaeZTL0gECHxWBQ2C1.KURvYDfGNWo3yXq',
+     '$2b$12$FCI/1/MtG7E8xb0./4Hwwe7Cohpk7oFZeXbqu7b0u5Qz9PDdx86ee',
      (SELECT id FROM roles WHERE nombre = 'Administrador Global'),
+     (SELECT id FROM sucursales WHERE codigo = 'CM-001'),
+     TRUE),
+    ('Juan Vendedor',
+     'vendedor@erp.local',
+     '$2b$12$tsbtLOqErgnr16RY5v1e/Owd7IBy6ileawLzsUMIEoxkML9IuoXjq',
+     (SELECT id FROM roles WHERE nombre = 'Vendedor'),
+     (SELECT id FROM sucursales WHERE codigo = 'CM-001'),
+     TRUE),
+    ('Carlos Almacén',
+     'almacen@erp.local',
+     '$2b$12$CBjeDSVSoW8PgGqf.rT5IuGh.XuPdQmQlBrfd5TdeGvxCRJ1APZVG',
+     (SELECT id FROM roles WHERE nombre = 'Inventario / Almacén'),
+     (SELECT id FROM sucursales WHERE codigo = 'CM-001'),
+     TRUE),
+    ('María Contadora',
+     'contador@erp.local',
+     '$2b$12$8yvLQo9OR3kk.RlNJDB8ruuYroAvufgaik3Dl6vcLSLGx0.vJUHH2',
+     (SELECT id FROM roles WHERE nombre = 'Contador'),
      (SELECT id FROM sucursales WHERE codigo = 'CM-001'),
      TRUE)
 ON CONFLICT (email) DO NOTHING;

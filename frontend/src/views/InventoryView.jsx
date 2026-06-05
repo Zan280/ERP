@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Package, Plus, Pencil, Trash2, X, Search, AlertTriangle } from 'lucide-react'
+import { Package, Plus, Pencil, Trash2, X, Search, AlertTriangle, Eye } from 'lucide-react'
 import axios from 'axios'
+import { useAuth } from '../context/AuthContext'
+import { ROLES } from '../lib/roles'
 
 const emptyItem = { codigo_barras: '', nombre: '', descripcion: '', precio_compra: '', precio_venta: '', stock_actual: '', stock_minimo: '', unidad_medida: 'PZA', proveedor_id: '' }
 
 export default function InventoryView() {
+  const { user } = useAuth()
+  const isVendedor = user?.role_nombre === ROLES.VENDEDORA
   const [inventario, setInventario] = useState([])
   const [proveedores, setProveedores] = useState([])
   const [filtered, setFiltered] = useState([])
@@ -87,15 +91,22 @@ export default function InventoryView() {
           <h1 className="text-2xl font-bold text-white flex items-center gap-3">
             <Package size={28} /> Catálogo de Inventario
           </h1>
-          <p className="text-dark-400 mt-1">Gestión del inventario base de productos</p>
+          <p className="text-dark-400 mt-1">
+            {isVendedor
+              ? 'Consulta el catálogo de productos y existencias disponibles'
+              : 'Gestión del inventario base de productos'
+            }
+          </p>
         </div>
-        <button
-          onClick={() => { setEditing(null); setForm(emptyItem); setShowModal(true) }}
-          className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-xl font-medium text-sm hover:from-primary-500 hover:to-primary-600 transition-all shadow-lg shadow-primary-500/25"
-          id="btn-new-product"
-        >
-          <Plus size={18} /> Nuevo Producto
-        </button>
+        {!isVendedor && (
+          <button
+            onClick={() => { setEditing(null); setForm(emptyItem); setShowModal(true) }}
+            className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-xl font-medium text-sm hover:from-primary-500 hover:to-primary-600 transition-all shadow-lg shadow-primary-500/25"
+            id="btn-new-product"
+          >
+            <Plus size={18} /> Nuevo Producto
+          </button>
+        )}
       </div>
 
       {/* Search */}
@@ -114,12 +125,12 @@ export default function InventoryView() {
               <tr className="border-b border-dark-700/50 bg-dark-800/40">
                 <th className="text-left py-3.5 px-4 text-dark-400 font-medium">Código</th>
                 <th className="text-left py-3.5 px-4 text-dark-400 font-medium">Producto</th>
-                <th className="text-right py-3.5 px-4 text-dark-400 font-medium">P. Compra</th>
+                {!isVendedor && <th className="text-right py-3.5 px-4 text-dark-400 font-medium">P. Compra</th>}
                 <th className="text-right py-3.5 px-4 text-dark-400 font-medium">P. Venta</th>
                 <th className="text-right py-3.5 px-4 text-dark-400 font-medium">Stock</th>
                 <th className="text-left py-3.5 px-4 text-dark-400 font-medium">Unidad</th>
-                <th className="text-left py-3.5 px-4 text-dark-400 font-medium">Proveedor</th>
-                <th className="text-center py-3.5 px-4 text-dark-400 font-medium">Acciones</th>
+                {!isVendedor && <th className="text-left py-3.5 px-4 text-dark-400 font-medium">Proveedor</th>}
+                {!isVendedor && <th className="text-center py-3.5 px-4 text-dark-400 font-medium">Acciones</th>}
               </tr>
             </thead>
             <tbody>
@@ -129,26 +140,34 @@ export default function InventoryView() {
                   <td className="py-3 px-4 text-white font-medium">
                     <div className="flex items-center gap-2">
                       {item.nombre}
-                      {isLowStock(item) && <AlertTriangle size={14} className="text-orange-400 shrink-0" />}
+                      {isLowStock(item) && (
+                        <span className="flex items-center gap-1 text-[10px] font-semibold text-orange-400 bg-orange-400/10 px-1.5 py-0.5 rounded-md">
+                          <AlertTriangle size={10} /> Stock bajo
+                        </span>
+                      )}
                     </div>
+                    {item.descripcion && <p className="text-xs text-dark-500 mt-0.5 truncate max-w-[220px]">{item.descripcion}</p>}
                   </td>
-                  <td className="py-3 px-4 text-right text-dark-300">${parseFloat(item.precio_compra).toFixed(2)}</td>
-                  <td className="py-3 px-4 text-right text-emerald-400 font-medium">${parseFloat(item.precio_venta).toFixed(2)}</td>
-                  <td className={`py-3 px-4 text-right font-semibold ${isLowStock(item) ? 'text-red-400' : 'text-white'}`}>
+                  {!isVendedor && <td className="py-3 px-4 text-right text-dark-300">C${parseFloat(item.precio_compra).toFixed(2)}</td>}
+                  <td className="py-3 px-4 text-right text-emerald-400 font-medium">C${parseFloat(item.precio_venta).toFixed(2)}</td>
+                  <td className={`py-3 px-4 text-right font-bold ${isLowStock(item) ? 'text-red-400' : 'text-white'}`}>
                     {parseFloat(item.stock_actual).toFixed(0)}
+                    <span className="text-dark-500 font-normal text-xs ml-1">{item.unidad_medida}</span>
                   </td>
                   <td className="py-3 px-4 text-dark-400 text-xs uppercase">{item.unidad_medida}</td>
-                  <td className="py-3 px-4 text-dark-300 text-xs">{getProvName(item.proveedor_id)}</td>
-                  <td className="py-3 px-4 text-center">
-                    <div className="flex items-center justify-center gap-1">
-                      <button onClick={() => openEdit(item)} className="p-2 rounded-lg text-dark-400 hover:text-amber-400 hover:bg-amber-500/10 transition-all"><Pencil size={16} /></button>
-                      <button onClick={() => handleDelete(item.id)} className="p-2 rounded-lg text-dark-400 hover:text-red-400 hover:bg-red-500/10 transition-all"><Trash2 size={16} /></button>
-                    </div>
-                  </td>
+                  {!isVendedor && <td className="py-3 px-4 text-dark-300 text-xs">{getProvName(item.proveedor_id)}</td>}
+                  {!isVendedor && (
+                    <td className="py-3 px-4 text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        <button onClick={() => openEdit(item)} className="p-2 rounded-lg text-dark-400 hover:text-amber-400 hover:bg-amber-500/10 transition-all" title="Editar"><Pencil size={16} /></button>
+                        <button onClick={() => handleDelete(item.id)} className="p-2 rounded-lg text-dark-400 hover:text-red-400 hover:bg-red-500/10 transition-all" title="Eliminar"><Trash2 size={16} /></button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><td colSpan={8} className="py-12 text-center text-dark-500">No se encontraron productos</td></tr>
+                <tr><td colSpan={isVendedor ? 5 : 8} className="py-12 text-center text-dark-500">No se encontraron productos</td></tr>
               )}
             </tbody>
           </table>

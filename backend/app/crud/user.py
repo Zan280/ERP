@@ -33,6 +33,7 @@ def create_usuario(db: Session, usuario: UsuarioCreate):
         email=usuario.email,
         password_hash=hashed_password,
         role_id=usuario.role_id,
+        sucursal_id=usuario.sucursal_id,
         activo=usuario.activo,
     )
     db.add(db_usuario)
